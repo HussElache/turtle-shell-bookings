@@ -1196,10 +1196,7 @@ export default function TurtleShellApp() {
           textShadow:"0 0 40px rgba(106,191,58,0.3)"}}>
           THE <span style={{color:G}}>TURTLE SHELL</span>
         </div>
-        <div style={{fontSize:12,color:G,fontStyle:"italic",marginTop:6,position:"relative"}}>
-          Pressed to Perfection. Made to Crave.
-        </div>
-        <div style={{fontSize:10,color:"#555",marginTop:5,letterSpacing:2,position:"relative"}}>
+        <div style={{fontSize:10,color:"#555",marginTop:8,letterSpacing:2,position:"relative"}}>
           19 CHILD'S ROAD, CHIPPING NORTON NSW · PRIVATE FUNCTION HIRE
         </div>
       </div>
