@@ -190,6 +190,7 @@ function Notice({ type="info", children }) {
 function BookingForm() {
   const [selDay, setSelDay]         = useState(null);
   const [selHrs, setSelHrs]         = useState(null);
+  const [extendedHrs, setExtendedHrs] = useState("");
   const [selPkg, setSelPkg]         = useState(null);
   const [selectedDesserts, setSelectedDesserts] = useState([]);
   const [musicSel, setMusic]        = useState(null);
@@ -206,13 +207,15 @@ function BookingForm() {
   const [loading, setLoading] = useState(false);
 
   const guests  = guestMid(guestVal);
-  const hire    = selDay && selHrs ? calcHire(selDay.rate, selHrs) : 0;
+  const extendedNum = Math.floor(Number(extendedHrs.replace(/[^\d.]/g, ""))) || 0;
+  const effectiveHrs = extendedNum > 6 ? extendedNum : selHrs;
+  const hire    = selDay && effectiveHrs ? calcHire(selDay.rate, effectiveHrs) : 0;
   const pkgCost = selPkg ? selPkg.price * guests : 0;
   const dessertOn = selectedDesserts.length > 0;
   const dessertCost = dessertOn ? 7 * guests : 0;
   const total   = hire + pkgCost + dessertCost;
   const deposit = Math.round(total * 0.5);
-  const showQuote = selDay && selHrs;
+  const showQuote = selDay && effectiveHrs;
 
   function f(k, v) {
     setForm(p=>({...p,[k]:v}));
@@ -225,7 +228,11 @@ function BookingForm() {
     req.forEach(k=>{ if(!form[k]) errs[k]=true; });
     if(form.occasion === "Other" && !form.otherOccasion.trim()){ errs.otherOccasion = true; }
     if(!selDay){alert("Please select a day.");return;}
-    if(!selHrs){alert("Please select a duration.");return;}
+    if(!effectiveHrs){alert("Please select a duration, or enter hours if you need more than 6.");return;}
+    if(extendedHrs && extendedNum > 0 && extendedNum <= 6){
+      alert("For 6 hours or less, please select one of the duration options above.");
+      return;
+    }
     if(!musicSel){alert("Please select a music option.");return;}
     if(!terms.every(Boolean)){alert("Please agree to all terms.");return;}
     if(Object.keys(errs).length){setErrors(errs);return;}
@@ -241,7 +248,8 @@ function BookingForm() {
           occasion: form.occasion === "Other" ? form.otherOccasion.trim() : form.occasion,
           guests: guestVal,
           selDay,
-          selHrs,
+          selHrs: effectiveHrs,
+          extendedHoursRequest: extendedNum > 6 ? extendedNum : null,
           selPkg,
           dessertChoices: selectedDesserts,
           musicSel,
@@ -403,17 +411,54 @@ function BookingForm() {
             {[4,5,6].map(h=>{
               const p = selDay ? calcHire(selDay.rate,h) : null;
               return (
-                <div key={h} onClick={()=>setSelHrs(h)} style={{
-                  background:selHrs===h?"rgba(106,191,58,0.1)":SURF,
-                  border:`1.5px solid ${selHrs===h?G:BORDER}`,
+                <div key={h} onClick={()=>{setSelHrs(h);setExtendedHrs("");}} style={{
+                  background:selHrs===h&&!extendedNum?"rgba(106,191,58,0.1)":SURF,
+                  border:`1.5px solid ${selHrs===h&&!extendedNum?G:BORDER}`,
                   borderRadius:8, padding:"12px 8px", textAlign:"center", cursor:"pointer",
                 }}>
                   <div style={{fontWeight:700,fontSize:15,color:BLK,marginBottom:2}}>{h} hrs</div>
                   <div style={{fontSize:11,color:G}}>{p?`$${p.toLocaleString()}`:"Select day first"}</div>
-                  <div style={{fontSize:10,color:MUTED}}>{h===4?"Minimum hire":h===5?"+1hr @ $350":"Max hire"}</div>
+                  {h===4 && (
+                    <div style={{fontSize:10,color:MUTED}}>Minimum hire</div>
+                  )}
                 </div>
               );
             })}
+          </div>
+          <div style={{
+            marginTop:12,padding:"14px 12px",borderRadius:10,
+            border:`1.5px solid ${errors.extendedHrs? "#cc3333" : BORDER}`,
+            background:SURF,
+          }}>
+            <div style={{fontSize:9,letterSpacing:2,textTransform:"uppercase",
+              color:MUTED,fontWeight:700,marginBottom:8}}>
+              Need more than 6 hours?
+            </div>
+            <div style={{fontSize:12,color:MUTED,marginBottom:8,lineHeight:1.5}}>
+              Enter how many hours you&apos;d like to hire for. We&apos;ll confirm availability and final pricing.
+            </div>
+            <input
+              type="number"
+              min="7"
+              placeholder="e.g. 8 hours"
+              value={extendedHrs}
+              onChange={e=>{
+                setExtendedHrs(e.target.value);
+                if(e.target.value) setSelHrs(null);
+                setErrors(p=>({...p,extendedHrs:false}));
+              }}
+              style={{
+                width:"100%",boxSizing:"border-box",
+                background:WHITE,border:`1.5px solid ${errors.extendedHrs? "#cc3333" : BORDER}`,
+                borderRadius:8,color:BLK,fontFamily:"inherit",fontSize:13,
+                padding:"10px 12px",outline:"none",
+              }}
+            />
+            {extendedNum > 6 && selDay && (
+              <div style={{fontSize:11,color:G,marginTop:8,fontWeight:600}}>
+                Estimated venue hire: ${calcHire(selDay.rate, extendedNum).toLocaleString()} ({extendedNum} hrs)
+              </div>
+            )}
           </div>
         </div>
       </Card>
@@ -581,7 +626,7 @@ function BookingForm() {
 
           {[
             ["Day",selDay.name],
-            ["Duration",`${selHrs} hours`],
+            ["Duration",`${effectiveHrs} hours${extendedNum > 6 ? " (extended hire request)" : ""}`],
             ["Venue Hire",`$${hire.toLocaleString()}`],
             ["Food Package",selPkg?`${selPkg.name} · $${selPkg.price}pp × ~${guests} guests = $${pkgCost.toLocaleString()}`:"Not selected"],
             ["Dessert Add-on",dessertOn?`${selectedDesserts.map(d=>d.name).join(", ")} · $7pp × ~${guests} = $${dessertCost.toLocaleString()}`:"Not selected"],
