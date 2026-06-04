@@ -63,7 +63,11 @@ const TIMES = [
   "9:00 PM",
 ];
 
-function calcHire(rate, hrs) { return hrs <= 4 ? rate*4 : rate*4 + (hrs-4)*350; }
+// Minimum 4 hours; billed at the selected day's hourly rate (e.g. 5 hrs @ $300/hr = $1,500)
+function calcHire(rate, hrs) {
+  const hours = Math.max(4, Number(hrs) || 0);
+  return hours * rate;
+}
 function guestMid(v) {
   if (!v) return 35;
   if (v.includes("20")) return 15;
@@ -208,7 +212,7 @@ function BookingForm() {
 
   const guests  = guestMid(guestVal);
   const extendedNum = Math.floor(Number(extendedHrs.replace(/[^\d.]/g, ""))) || 0;
-  const effectiveHrs = extendedNum > 6 ? extendedNum : selHrs;
+  const effectiveHrs = extendedNum > 6 ? extendedNum : Number(selHrs) || 0;
   const hire    = selDay && effectiveHrs ? calcHire(selDay.rate, effectiveHrs) : 0;
   const pkgCost = selPkg ? selPkg.price * guests : 0;
   const dessertOn = selectedDesserts.length > 0;
@@ -648,7 +652,7 @@ function BookingForm() {
                 Total Hire Fee
               </div>
               <div style={{fontSize:12,color:G,marginTop:3,fontWeight:600}}>
-                50% deposit to confirm: ${deposit.toLocaleString()}.00
+                50% deposit to confirm: ${deposit.toLocaleString()}
               </div>
             </div>
             <div style={{fontWeight:900,fontSize:46,color:G,lineHeight:1,
@@ -673,7 +677,7 @@ function BookingForm() {
           "Maximum capacity of 60 guests. Groups of 60+ please contact us directly.",
           "A 50% non-refundable deposit is required to confirm. Remaining balance due 7 days prior.",
           "A $300 refundable bond is held against damage, returned within 5 business days post-event.",
-          "Venue must be vacated at the agreed end time. Additional hours at $350/hr  pre-arranged.",
+          "Venue must be vacated at the agreed end time. Additional hours beyond your booking are charged at the day's hourly rate and must be pre-arranged.",
           "External food subject to management approval. No external beverages permitted.",
           "External DJs must be pre-approved by management. Client responsible for all DJ costs.",
           "Turtle Burgers staff reserve the right to manage responsible service at all times.",
